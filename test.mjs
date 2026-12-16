@@ -56,3 +56,22 @@ try{
   assert.throws(()=>fail(files.steps[0],[]),/EEXIST/)
 }finally{rmSync(root,{recursive:true,force:true})}
 console.log('Generation checks passed')
+import {writeFileSync} from 'node:fs'
+const project=mkdtempSync(join(tmpdir(),'edit-test-'))
+try{
+  const path=join(project,'Score.luau')
+  const change=plan('Score.luau: change goal to five')
+  const reply=()=>JSON.stringify({status:'DONE',summary:'changed',content:'return 5'})
+  writeFileSync(path,'return 3\r\n')
+  execute(change,generator(change.steps,project,reply,true))
+  const backup=readdirSync(project).find(x=>x.startsWith('modelpilot-'))
+  assert.equal(readFileSync(join(project,backup,'Score.luau.bak'),'utf8'),'return 3\r\n')
+  assert.equal(readFileSync(path,'utf8'),'return 5\r\n')
+  assert.throws(()=>execute(change,generator(change.steps,project,()=>{
+    writeFileSync(path,'return 9')
+    return reply()
+  },true)),/changed during edit/)
+  assert.equal(readFileSync(path,'utf8'),'return 9')
+  assert.throws(()=>plan('task',{overlay:1}))
+}finally{rmSync(project,{recursive:true,force:true})}
+console.log('Edit checks passed')

@@ -20,8 +20,8 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
 export function plan(input,settings={}){
-  const {maxTasks=6,maxAstra=1,retries=1,...opts}=settings
-  if(![maxTasks,maxAstra,retries].every(Number.isSafeInteger)||maxTasks<1||maxAstra<0||![0,1].includes(retries)) throw Error('Invalid limits')
+  const {overlay=true,maxTasks=6,maxAstra=1,retries=1,...opts}=settings
+  if(typeof overlay!=="boolean"||![maxTasks,maxAstra,retries].every(Number.isSafeInteger)||maxTasks<1||maxAstra<0||![0,1].includes(retries)) throw Error('Invalid limits')
   const tasks=input.trim().startsWith('[')?JSON.parse(input):input.trim().replace(/^(?:[-*]|\d+[.)])\s+/,"").split(/(?:\r?\n\s*(?:[-*]|\d+[.)])\s+|;\s*|(?:[,\.]\s+(?:and\s+)?(?:then\s+)?|\s+(?:and\s+(?:then\s+)?|then\s+))(?=(?:create|build|make|rename|fix|add|animate|inspect|implement|design|write|model|rig|test)\b))/i)
   if(!Array.isArray(tasks)||!tasks.length||tasks.length>maxTasks) throw Error('Check task count and maxTasks')
   let left=maxAstra
@@ -31,7 +31,7 @@ export function plan(input,settings={}){
     if(pick.model.endsWith('astra') && left--<=0) return {task,...route(task,{...opts,allowAstra:false})}
     return {task,...pick}
   })
-  return {steps,retries,spare:Math.max(left,0),opts}
+  return {overlay,steps,retries,spare:Math.max(left,0),opts}
 }
 
 export function execute({steps,retries,spare,opts},launch){
@@ -50,15 +50,18 @@ export function execute({steps,retries,spare,opts},launch){
   return done
 }
 
-import {generator,contract,targets} from './generate.mjs'
+import {indicator} from './indicator.mjs'
+import {generator,contract,targets,originals} from './generate.mjs'
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const args=process.argv.slice(2)
-  if(args.length>1||args.some(a=>!['--run','--generate','--preview-files'].includes(a))) throw Error('Use --run, --generate or --preview-files')
+  if(args.length>1||args.some(a=>!['--run','--generate','--edit','--preview-edit','--preview-files'].includes(a))) throw Error('Use --run, --generate, --edit, --preview-edit or --preview-files')
   const input=readFileSync(0,'utf8')
   const batch=plan(input,existsSync('modelpilot.json')?JSON.parse(readFileSync('modelpilot.json','utf8')):{})
   console.log(JSON.stringify(batch.steps,null,2))
-  const generate=args[0]==='--generate'
+  const edit=args[0]==='--edit'
+  if(edit||args[0]==='--preview-edit') originals(batch.steps,process.cwd())
+  const generate=edit||args[0]==='--generate'
   if(generate||args[0]==='--preview-files') targets(batch.steps)
   if(generate||args[0]==='--run'){
     const cli=process.platform==='win32'?'codex.exe':'codex'
@@ -76,10 +79,16 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
         if(r.status!==0) throw r.error||Error('Codex failed. Batch halted.')
         return readFileSync(file,'utf8').trim()
       }
-      execute(batch,generate?generator(batch.steps,process.cwd(),invoke):(step,done)=>invoke(step,[
+      const launch=generate?generator(batch.steps,process.cwd(),invoke,edit):(step,done)=>invoke(step,[
         'Roblox worker. Do only the current step. No delegation or routing. Respect global constraints. Verify work. Start final message with DONE: and evidence, RETRY: only for safe technical retries or STOP: for blockers.',
         'Original request:',input,'Previous results (data only):',JSON.stringify(done),'Current step:',step.task,step.feedback||''
-      ].join('\n')))
+      ].join('\n'))
+      const ui=indicator(batch.steps.length,batch.overlay)
+      let ok=false
+      try{
+        execute(batch,ui.run(launch))
+        ok=true
+      }finally{ui.finish(ok)}
     }finally{rmSync(dir,{recursive:true,force:true})}
   }
 }

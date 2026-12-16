@@ -9,7 +9,25 @@ Free MIT-licensed Codex plugin for Roblox development and Blender assets for Rob
 
 Keep this checkout in place. Start a new Codex chat and select ModelPilot from the plugin menu. Ask “Use ModelPilot to preview these Roblox tasks” or explicitly ask to run them. Skill activation depends on Codex. The plugin cannot intercept every chat or change a running model.
 
-## Create files with v0.4
+## See the current worker
+
+![ModelPilot panel showing task 2 of 3 on GPT-6.2 Sol](indicator.png)
+
+During execution the terminal shows the selected worker model, reasoning level, task position, retries and final status. On interactive Windows desktops with PowerShell 7 (pwsh.exe on PATH and local scripts allowed), a draggable panel also appears near the bottom right. Close it to hide the panel without cancelling work. Set "overlay": false in modelpilot.json for terminal only. Previews never launch workers.
+
+The panel shows the selection passed to Codex for each worker. It is not server telemetry. The parent chat keeps its own model. Split complex assignments into steps so ModelPilot can change models between steps or at a retry.
+
+## Edit existing files
+
+From your trusted project folder with the absolute router path set as below, try these PowerShell commands.
+
+    $changes = '["Score.luau: Change the winning score to five"]'
+    $changes | node $router --preview-edit
+    $changes | node $router --edit
+
+Each named local UTF-8 file (up to 64 KiB) is sent to its worker for full replacement. Exclude secrets. The launcher writes a .bak copy in a new modelpilot-* folder and checks for intervening edits before replacing the original. Review your diff. Restore by copying the backup over the original if required. Earlier steps stay applied on failure. Links, directory paths and duplicate targets are refused. Keep backup folders out of commits.
+
+## Create files
 
 Download [ModelPilot.zip](https://github.com/Noahwmr/ModelPilot/releases/latest/download/ModelPilot.zip) and extract it before installation. In a new Codex chat try “Use ModelPilot to generate a title and a Roblox scoring module for a five-star challenge.” You can also use PowerShell in this checkout.
 
