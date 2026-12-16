@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {route} from './skills/modelpilot/route.mjs'
+import {route} from './plugins/modelpilot/skills/modelpilot/route.mjs'
 const task='Build a complex Blender model for Roblox'
 assert.deepEqual(route(task),{model:'gpt-6.3-astra',effort:'high'})
 assert.equal(route(task,{allowAstra:false}).model,'gpt-6.2-sol')
@@ -11,3 +11,20 @@ assert.equal(route('create a basic prop').model,'gpt-6.2-sol')
 assert.throws(()=>route(task,{allowAstra:'false'}))
 assert.throws(()=>route(' '))
 console.log('9 routing checks passed')
+import {plan,execute} from './plugins/modelpilot/skills/modelpilot/route.mjs'
+const batch=plan('Create a UI, create a complex Blender model, rename a button and inspect a screenshot')
+assert.deepEqual(batch.steps.map(s=>s.model),['gpt-6.2-sol','gpt-6.3-astra','gpt-6-luna','gpt-6.1-terra'])
+assert.equal(batch.steps[1].task,'create a complex Blender model')
+assert.equal(plan('complex rig; complex mesh').steps[1].model,'gpt-6.2-sol')
+assert.throws(()=>plan('a;b',{maxTasks:1}))
+const calls=[]
+execute(plan('rename a label; add UI'),(s,d)=>{
+  calls.push([s.model,d.length])
+  return calls.length===1?'RETRY: test':'DONE: verified'
+})
+assert.deepEqual(calls,[['gpt-6-luna',0],['gpt-6.3-astra',0],['gpt-6.2-sol',1]])
+assert.throws(()=>execute(batch,()=> 'RETRY: failure'))
+assert.throws(()=>execute(batch,()=> 'STOP: blocked'))
+assert.equal(plan('1. Create UI\n2. Build map').steps.length,2)
+assert.equal(plan('["create a UI and add a button"]').steps.length,1)
+console.log('Batch checks passed')

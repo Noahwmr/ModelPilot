@@ -1,32 +1,34 @@
 # ModelPilot
 
-Free, MIT-licensed model routing for Roblox developers using Codex. Includes Blender work for Roblox. No telemetry, API key or third-party packages required. Codex usage limits and model availability still apply.
+Free MIT-licensed Codex plugin for Roblox development and Blender assets for Roblox. Requires Node.js 22+ and Codex CLI signed in with ChatGPT. Each worker uses your Codex allowance. No separate API key or npm install required.
 
-## Quick start
+## Install from a downloaded or cloned checkout
 
-Use Node.js 22+ and the Codex CLI signed in with ChatGPT. In PowerShell from this checkout, preview a route offline.
+    codex plugin marketplace add .
+    codex plugin add modelpilot@modelpilot-local
 
-    $router = (Resolve-Path ./skills/modelpilot/route.mjs).Path
-    'Build a complex Blender model for Roblox' | node $router
+Keep this checkout in place. Start a new Codex chat and select ModelPilot from the plugin menu. Ask “Use ModelPilot to preview these Roblox tasks” or explicitly ask to run them. Skill activation depends on Codex. The plugin cannot intercept every chat or change a running model.
 
-For automatic execution, change to your trusted Roblox Git repository in the same terminal and explicitly add --run.
+## Direct launcher in PowerShell
 
-    'Create a Luau module for a daily reward UI' | node $router --run
+From this checkout, save the path then switch to your trusted Roblox Git project.
 
-This starts one fresh Codex task with workspace write access. It can edit files and use connected tools. No retries. Use the launcher only for Roblox work. It does not import your current chat or switch its picker. Windows requires codex.exe on PATH.
+    $router = (Resolve-Path ./plugins/modelpilot/skills/modelpilot/route.mjs).Path
+    $tasks = 'Create a UI; build a complex Blender model; rename a button; inspect a screenshot'
+    $tasks | node $router
 
-## Codex skill
+Review the offline preview before executing with workspace write access and connected tools.
 
-Copy skills/modelpilot into .agents/skills/ inside your Roblox project and start a fresh Codex session. Ask "$modelpilot preview a complex Roblox animation". The skill can recommend a route or guide explicitly requested delegation where supported.
+    $tasks | node $router --run
 
-## Limits
+The launcher uses English keywords and preserves input order. Use semicolons or numbered lists for boundaries. Natural language can split incorrectly. For precise control pass a JSON array of task strings. Include required references in each task. Workers receive the full request and up to 900 characters per previous report, sharing project files but no chat history.
 
-Create modelpilot.json in the working directory. Defaults are shown below.
+## Optional modelpilot.json in your project directory
 
-    {"allowAstra":true,"maxEffort":"high"}
+    {"allowAstra":true,"maxEffort":"high","maxTasks":6,"maxAstra":1,"retries":1}
 
-Use false to route difficult tasks to Sol Medium. The effort ceiling accepts low, medium, high or xhigh. It limits requested reasoning per launch, not total credits or time.
+These defaults limit launches per batch, not tokens. Effort accepts low, medium, high or xhigh. Disable Astra with false. Complex tasks get Astra High in order until the allowance runs out, then Sol Medium. Screenshots use Terra Medium, small edits Luna Low and ordinary work Sol Medium.
 
-English keywords select Astra High for complex assets, rigging and multiplayer systems, Terra Medium for screenshots, Luna Low for renames and explanations, and Sol Medium otherwise. Persistent bugs can reach xhigh if enabled. Ambiguous descriptions can misroute. Preview first.
+A worker reporting RETRY: can trigger one Astra attempt if a slot remains after planned tasks. Set retries to 0 to disable. CLI errors, blockers and unrecognized replies stop the batch. DONE: is a self-report, not independent verification. Check partial changes before restarting. No mid-worker switching or rollback.
 
-Run node test.mjs to check routing offline. Contributions with Roblox-specific test cases are welcome.
+Run node test.mjs for offline tests.
