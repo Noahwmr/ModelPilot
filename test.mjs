@@ -28,3 +28,31 @@ assert.throws(()=>execute(batch,()=> 'STOP: blocked'))
 assert.equal(plan('1. Create UI\n2. Build map').steps.length,2)
 assert.equal(plan('["create a UI and add a button"]').steps.length,1)
 console.log('Batch checks passed')
+import {generator,targets} from './plugins/modelpilot/skills/modelpilot/generate.mjs'
+import {mkdtempSync,rmSync,readdirSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+for(const task of ['../oops.py: test','CON.txt: test','bad.exe: test','file.txt: ']){
+  assert.throws(()=>targets([{task}]))
+}
+assert.throws(()=>targets([{task:'A.txt: first'},{task:'a.TXT: second'}]))
+const root=mkdtempSync(join(tmpdir(),'mp-test-'))
+try{
+  const files=plan('["A.txt: naming","B.json: create data"]')
+  const respond=content=>JSON.stringify({status:'DONE',summary:'ok',content})
+  execute(files,generator(files.steps,root,(s,prompt)=>{
+    if(s.task.startsWith('A'))return respond('Orbit ☀')
+    assert.ok(prompt.includes('Orbit ☀'))
+    return respond('{"ok":true}')
+  }))
+  const folder=join(root,readdirSync(root)[0])
+  assert.equal(readFileSync(join(folder,'A.txt'),'utf8'),'Orbit ☀')
+  assert.deepEqual(JSON.parse(readFileSync(join(folder,'B.json'))),{ok:true})
+  const bad=plan('x.json: create file')
+  assert.throws(()=>execute(bad,generator(bad.steps,root,()=>respond('bad json'))))
+  assert.throws(()=>execute(bad,generator(bad.steps,root,()=>respond(''))))
+  const fail=generator(files.steps,root,()=>respond('first'))
+  fail(files.steps[0],[])
+  assert.throws(()=>fail(files.steps[0],[]),/EEXIST/)
+}finally{rmSync(root,{recursive:true,force:true})}
+console.log('Generation checks passed')

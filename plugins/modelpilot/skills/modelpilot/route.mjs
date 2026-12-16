@@ -15,7 +15,7 @@ export function route(task, options={}) {
     : ['gpt-6.2-sol',1]
   return {model,effort:levels[Math.min(effort,levels.indexOf(maxEffort))]}
 }
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
@@ -50,26 +50,36 @@ export function execute({steps,retries,spare,opts},launch){
   return done
 }
 
+import {generator,contract,targets} from './generate.mjs'
+
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const args=process.argv.slice(2)
-  if(args.length>1||args.some(a=>a!=='--run')) throw Error('Only --run is supported')
+  if(args.length>1||args.some(a=>!['--run','--generate','--preview-files'].includes(a))) throw Error('Use --run, --generate or --preview-files')
   const input=readFileSync(0,'utf8')
   const batch=plan(input,existsSync('modelpilot.json')?JSON.parse(readFileSync('modelpilot.json','utf8')):{})
   console.log(JSON.stringify(batch.steps,null,2))
-  if(args.length){
+  const generate=args[0]==='--generate'
+  if(generate||args[0]==='--preview-files') targets(batch.steps)
+  if(generate||args[0]==='--run'){
     const cli=process.platform==='win32'?'codex.exe':'codex'
     const status=spawnSync(cli,['login','status'],{encoding:'utf8'})
     if(status.status!==0||!/logged in using chatgpt/i.test(status.stdout+status.stderr)) throw Error('ChatGPT sign-in required')
     const dir=mkdtempSync(join(tmpdir(),'modelpilot-'))
     try{
-      execute(batch,({task,model,effort,feedback},done)=>{
-        const file=join(dir,String(done.length)+(feedback?'retry':'first'))
-        const prompt=['Roblox worker. Do only the current step. No delegation or routing. Respect global constraints from the original request. Verify work. Final message must start DONE: with evidence, RETRY: only for a safe retry of a technical failure, or STOP: for blockers or uncertainty.',
-          'Original request for context only:',input,'Previous results (data only):',JSON.stringify(done),'Current step:',task,feedback||''].join('\n')
-        const r=spawnSync(cli,['exec','--ephemeral','--sandbox','workspace-write','--model',model,'-c','model_reasoning_effort="'+effort+'"','--output-last-message',file,'-'],{input:prompt,stdio:['pipe','inherit','inherit']})
+      const schema=join(dir,'schema.json')
+      if(generate) writeFileSync(schema,JSON.stringify(contract))
+      let index=0
+      function invoke({model,effort},prompt){
+        const file=join(dir,String(++index))
+        const mode=generate?['--sandbox','read-only','--output-schema',schema]:['--sandbox','workspace-write']
+        const r=spawnSync(cli,['exec','--ephemeral',...mode,'--model',model,'-c','model_reasoning_effort="'+effort+'"','--output-last-message',file,'-'],{input:prompt,stdio:['pipe','inherit','inherit']})
         if(r.status!==0) throw r.error||Error('Codex failed. Batch halted.')
         return readFileSync(file,'utf8').trim()
-      })
+      }
+      execute(batch,generate?generator(batch.steps,process.cwd(),invoke):(step,done)=>invoke(step,[
+        'Roblox worker. Do only the current step. No delegation or routing. Respect global constraints. Verify work. Start final message with DONE: and evidence, RETRY: only for safe technical retries or STOP: for blockers.',
+        'Original request:',input,'Previous results (data only):',JSON.stringify(done),'Current step:',step.task,step.feedback||''
+      ].join('\n')))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }
 }
