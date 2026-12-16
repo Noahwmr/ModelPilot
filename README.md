@@ -9,13 +9,31 @@ Free MIT-licensed Codex plugin for Roblox development and Blender assets for Rob
 
 Keep this checkout in place. Start a new Codex chat and select ModelPilot from the plugin menu. Ask “Use ModelPilot to preview these Roblox tasks” or explicitly ask to run them. Skill activation depends on Codex. The plugin cannot intercept every chat or change a running model.
 
+## Live model switching (experimental)
+
+![Live Windows picker](live.png)
+
+In an interactive terminal at the repository root run
+
+    node plugins/modelpilot/skills/modelpilot/live.mjs
+
+Enter one line such as “Name a Roblox island; create a quest outline” or a JSON array. ModelPilot selects a model for each task in one temporary Codex thread. While text streams, click a model in the live Windows panel or enter /switch sol, /switch luna, /switch terra or /switch astra. The panel requires PowerShell 7. A terminal works without it.
+
+A handoff cancels the running turn, waits for interruption and starts another turn in the same thread with the last 4,000 characters of partial output. Text can repeat or be skipped. Both turns consume usage. A completed response can win the race with a manual switch. Live mode requests text only. Use the existing file modes for project changes.
+
+With retries enabled, each live task permits one handoff. A worker can request automatic escalation by starting its answer with [NEED_ASTRA]. Planned Astra tasks reserve their slots first. Set retries to 0 to disable manual and automatic handoffs or allowAstra to false to block Astra. Live mode uses the experimental Codex app-server protocol, requires a current Codex CLI with ChatGPT sign-in and does not change the main chat.
+
+### Existing Codex thread (experimental)
+
+From inside the target Codex session only, live.mjs --next sol requests the native thread/settings/update method for subsequent turns. Substitute luna, terra or astra as needed. This requires CODEX_THREAD_ID and a desktop host exposing the local app-server proxy for that thread. It cannot change a response in progress. The desktop picker may not reflect the update. If the socket is unavailable, the command fails without changing settings. Use the live panel for independent sessions.
+
 ## See the current worker
 
 ![ModelPilot panel showing task 2 of 3 on GPT-6.2 Sol](indicator.png)
 
 During execution the terminal shows the selected worker model, reasoning level, task position, retries and final status. On interactive Windows desktops with PowerShell 7 (pwsh.exe on PATH and local scripts allowed), a draggable panel also appears near the bottom right. Close it to hide the panel without cancelling work. Set "overlay": false in modelpilot.json for terminal only. Previews never launch workers.
 
-The panel shows the selection passed to Codex for each worker. It is not server telemetry. The parent chat keeps its own model. Split complex assignments into steps so ModelPilot can change models between steps or at a retry.
+The panel shows the selection passed to Codex for each worker. It is not server telemetry. The parent chat keeps its own model by default. Split complex assignments into steps so ModelPilot can change models between steps or at a retry.
 
 ## Edit existing files
 
