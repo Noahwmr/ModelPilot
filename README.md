@@ -40,6 +40,12 @@ In a trusted project, add --run to execute the selected tasks with workspace wri
 
 ![Live Windows picker](live.png)
 
+The Windows mascot follows the pointer, blinks and winks on completion. Its three hair strands move independently. Set `MODELPILOT_REDUCED_MOTION=1` for a still portrait. To try the panel without running a worker, use PowerShell 7 from the repository root.
+
+```powershell
+pwsh -NoProfile -STA -File .\plugins\modelpilot\skills\modelpilot\indicator.ps1 -Preview
+```
+
 In an interactive terminal at the repository root run
 
     node plugins/modelpilot/skills/modelpilot/live.mjs
