@@ -75,3 +75,13 @@ try{
   assert.throws(()=>plan('task',{overlay:1}))
 }finally{rmSync(project,{recursive:true,force:true})}
 console.log('Edit checks passed')
+const mixed=plan('Korrigiere einen Tippfehler; inspect the screenshot; draft a proposal; prove a theorem')
+assert.deepEqual(mixed.steps.map(s=>s.kind),['routine','visual','standard','complex'])
+const labeled=JSON.stringify([{task:'分析这个证明',kind:'exceptional'},{task:'Design a system',kind:'complex'}])
+assert.deepEqual(plan(labeled,{maxAstra:1,maxEffort:'medium'}).steps.map(s=>[s.model,s.effort]),[['gpt-6.3-astra','medium'],['gpt-6.2-sol','medium']])
+assert.ok(plan(labeled,{allowAstra:false}).steps.every(s=>s.model==='gpt-6.2-sol'))
+assert.throws(()=>plan('[{"task":"example","kind":"unknown"}]'))
+assert.equal(plan('Rewrite "stop; start" in plain language').steps.length,1)
+assert.equal(plan('SELECT * FROM orders; SELECT * FROM returns;').steps.length,1)
+assert.deepEqual(targets(plan('summary.csv: aggregate sales; view.tsx: create a table; analysis.sql: rank products').steps),['summary.csv','view.tsx','analysis.sql'])
+console.log('General task checks passed')

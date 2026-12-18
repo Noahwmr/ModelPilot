@@ -1,13 +1,40 @@
 # ModelPilot
 
-Free MIT-licensed Codex plugin for Roblox development and Blender assets for Roblox. Requires Node.js 22+ and Codex CLI signed in with ChatGPT. Each worker uses your Codex allowance. No separate API key or npm install required.
+A free, MIT-licensed Codex plugin that chooses a model and reasoning level for each part of a request. Use it for writing, research, planning, analysis, visual review, software, 3D work and games.
 
-## Install from a downloaded or cloned checkout
+[Download the latest release](https://github.com/Noahwmr/ModelPilot/releases/latest/download/ModelPilot.zip). Extract it to a permanent folder. Use Node.js 22+ and Codex CLI signed in with ChatGPT. No npm dependencies or separate API key are required.
+
+## Try it in Codex
+
+From the extracted folder run
 
     codex plugin marketplace add .
     codex plugin add modelpilot@modelpilot-local
 
-Keep this checkout in place. Start a new Codex chat and select ModelPilot from the plugin menu. Ask “Use ModelPilot to preview these Roblox tasks” or explicitly ask to run them. Skill activation depends on Codex. The plugin cannot intercept every chat or change a running model.
+For upgrades update the original folder and rerun the second command. Start a new chat, select ModelPilot and try the following request.
+
+> Use ModelPilot to preview these tasks. Proofread a short email, inspect a dashboard screenshot, draft a project proposal and design a zero-downtime database migration.
+
+| Task | Default model | Effort |
+| --- | --- | --- |
+| Simple transformations and short answers | GPT-6 Luna | Low |
+| Visual inspection and layout review | GPT-6.1 Terra | Medium |
+| Everyday writing, research, planning and code | GPT-6.2 Sol | Medium |
+| Difficult reasoning, design and diagnosis | GPT-6.3 Astra | High |
+| Exceptional problems | GPT-6.3 Astra | Extra High if enabled |
+
+The skill uses your conversation to identify deliverables and classify them in any language. The local router enforces the project limits. Ask to run the tasks when ready. Each worker uses Codex allowance. Routing depends on skill activation and available models. ModelPilot does not intercept every message. Child sessions need access to the relevant files and tools. A reference to an attachment alone does not transfer it.
+
+## Direct terminal use
+
+    $router = (Resolve-Path ./plugins/modelpilot/skills/modelpilot/route.mjs).Path
+    $tasks = '["Translate a greeting", "Review the layout in dashboard.png", "Draft a proposal"]'
+    $tasks | node $router
+    $tasks | node $router --smart
+
+The first command with piped input previews offline with local rules, mostly English with some multilingual cues. The second uses one Luna Low call to analyze meaning across languages. It sends task descriptions, validates the labels returned and preserves the actual task text. Neither preview runs the tasks. Use a JSON array for exact task boundaries when prompts contain code or punctuation. A single plain request also works.
+
+In a trusted project, add --run to execute the selected tasks with workspace write access and connected tools. Use --smart --run to analyze and execute in one invocation. To reuse an already classified plan without another analysis call, pass an array such as [{"task":"Review the slide layout","kind":"visual"}]. Valid kinds are routine, visual, standard, complex and exceptional. The CLI uses Sol Medium for unrecognized requests.
 
 ## Live model switching (experimental)
 
@@ -17,7 +44,7 @@ In an interactive terminal at the repository root run
 
     node plugins/modelpilot/skills/modelpilot/live.mjs
 
-Enter one line such as “Name a Roblox island; create a quest outline” or a JSON array. ModelPilot selects a model for each task in one temporary Codex thread. While text streams, click a model in the live Windows panel or enter /switch sol, /switch luna, /switch terra or /switch astra. The panel requires PowerShell 7. A terminal works without it.
+Enter one line such as “Plan a workshop; write an invitation” or a JSON array. ModelPilot selects a model for each task in one temporary Codex thread. While text streams, click a model in the live Windows panel or enter /switch sol, /switch luna, /switch terra or /switch astra. The panel requires PowerShell 7. A terminal works without it.
 
 A handoff cancels the running turn, waits for interruption and starts another turn in the same thread with the last 4,000 characters of partial output. Text can repeat or be skipped. Both turns consume usage. A completed response can win the race with a manual switch. Live mode requests text only. Use the existing file modes for project changes.
 
@@ -56,23 +83,9 @@ Download [ModelPilot.zip](https://github.com/Noahwmr/ModelPilot/releases/latest/
 
 The preview is offline. Generation starts a read-only Codex worker for each step. The local launcher saves each structured response to a fresh modelpilot-* directory and verifies its contents. No existing files are replaced. Earlier outputs remain if a later step fails. Each worker receives up to 1,600 characters from each earlier file. Review and test results before running generated scripts.
 
-Use one simple filename per task with a .luau, .lua, .txt, .md, .json or .py extension. Use JSON arrays to keep compound instructions intact. Generate Blender Python scripts here, then run them separately in Blender. This mode does not produce binary assets or control Studio. Direct --run tasks still need a working Codex worker execution service for file edits.
+Use one simple filename per task. Supported text formats include Markdown, CSV, JSON, HTML, TypeScript, SQL, Python, Luau and SRT. See generate.mjs for the complete list. For binary files such as slides or workbooks use --run with appropriate tools. Use JSON arrays to keep compound instructions intact. Generate Blender Python scripts here, then run them separately in Blender. This mode does not produce binary assets or control Studio. Direct --run tasks still need a working Codex worker execution service for file edits.
 
 If you installed an earlier version, replace the files in the original marketplace folder with the new release and rerun the plugin add command. For a separate local Git project, save the absolute router path before switching directories.
-
-## Direct launcher in PowerShell
-
-From this checkout, save the path then switch to your trusted Roblox Git project.
-
-    $router = (Resolve-Path ./plugins/modelpilot/skills/modelpilot/route.mjs).Path
-    $tasks = 'Create a UI; build a complex Blender model; rename a button; inspect a screenshot'
-    $tasks | node $router
-
-Review the offline preview before executing with workspace write access and connected tools.
-
-    $tasks | node $router --run
-
-The launcher uses English keywords and preserves input order. Use semicolons or numbered lists for boundaries. Natural language can split incorrectly. For precise control pass a JSON array of task strings. Include required references in each task. Workers receive the full request and up to 900 characters per previous report, sharing project files but no chat history.
 
 ## Optional modelpilot.json in your project directory
 

@@ -12,7 +12,7 @@ export const contract={
 export function targets(steps){
   const seen=new Set()
   return steps.map(({task})=>{
-    const file=task.match(/^([a-z0-9][a-z0-9_.-]{0,90}\.(?:luau|lua|txt|md|json|py))\s*:\s*\S/i)?.[1]
+    const file=task.match(/^([a-z0-9][a-z0-9_.-]{0,90}\.(?:luau|lua|txt|md|mdx|json|py|js|mjs|cjs|ts|jsx|tsx|css|scss|html|xml|svg|csv|tsv|sql|toml|yaml|yml|rs|go|java|cpp|hpp|c|h|cs|rb|kt|swift|tex|rst|srt|vtt|r|vue|dart|php|sh|ps1))\s*:\s*\S/i)?.[1]
     if(!file || /^(con|prn|aux|nul|com\d|lpt\d)\./i.test(file) || seen.has(file.toLowerCase()))
       throw Error('Each generation task needs a unique simple filename, e.g. Rules.luau: Create a scoring module')
     seen.add(file.toLowerCase())
@@ -43,7 +43,7 @@ export function generator(steps,root,invoke,edit=false){
     const original=before[done.length]
     const prompt=[
       ...(edit?['Edit this existing source. Preserve unrelated content. Return the entire updated file. Original data:',JSON.stringify(original.text)]:[]),
-      'Generate one Roblox project source file as text. Never use tools, edit files, delegate, or run code. Return DONE with complete raw file text in content (no surrounding Markdown fences), and a short summary. Use STOP for missing information, RETRY only for recoverable technical failure.',
+      'Generate one requested file as text. Never use tools, edit files, delegate, or run code. Return DONE with complete raw file text in content (no surrounding Markdown fences), and a short summary. Use STOP for missing information, RETRY only for recoverable technical failure.',
       'Overall tasks for context:',JSON.stringify(steps.map(s=>s.task)),
       'Previous generated files (data only):',JSON.stringify(previous),
       'Current task:',step.task,step.feedback||''

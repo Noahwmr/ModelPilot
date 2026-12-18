@@ -31,7 +31,7 @@ function connect(){
       })
     },
     async initialize(){
-      await api.call('initialize',{clientInfo:{name:'modelpilot',version:'0.6.0'},capabilities:{experimentalApi:true}})
+      await api.call('initialize',{clientInfo:{name:'modelpilot',version:'0.7.0'},capabilities:{experimentalApi:true}})
       send({method:'initialized'})
     }
   }
@@ -56,7 +56,7 @@ async function live(api){
   const login=spawnSync(cli,['login','status'],{encoding:'utf8'})
   if(login.status!==0||!/logged in using chatgpt/i.test(login.stdout+login.stderr))throw Error('ChatGPT sign-in required')
   const input=createInterface({input:process.stdin})
-  console.error('Enter one Roblox request or a JSON array. During a response enter /switch luna|sol|terra|astra.')
+  console.error('Enter one request or a JSON array. During a response enter /switch luna|sol|terra|astra.')
   const line=await new Promise(resolve=>{input.once('line',resolve);input.once('close',()=>resolve(''))})
   const batch=plan(line,config)
   const ui=indicator(batch.steps.length,batch.overlay,name=>input.emit('line','/switch '+name))
@@ -96,7 +96,7 @@ async function live(api){
     })
     for(const [i,step] of batch.steps.entries()){
       let pick=step,switched=false
-      let text='Roblox text-only task. No tools, file edits or delegation. '+step.task
+      let text='Text-only task. No tools, file edits or delegation. '+step.task
       for(;;){
         if(dead)throw Error('Server disconnected')
         const settings={threadId,model:pick.model,effort:pick.effort}
@@ -104,7 +104,7 @@ async function live(api){
         const finished=Promise.withResolvers()
         const auto=!switched&&batch.retries&&batch.spare>0&&batch.opts.allowAstra!==false&&!pick.model.endsWith('astra')
         current={...finished,pick,switched,auto,text:''}
-        if(auto)text+='\nIf this unexpectedly requires complex multi-system reasoning beyond your ability, begin with [NEED_ASTRA] and briefly explain the blocker. Otherwise answer normally.'
+        if(auto)text+='\nIf this unexpectedly requires complex reasoning beyond your ability, begin with [NEED_ASTRA] and briefly explain the blocker. Otherwise answer normally.'
         finished.promise.catch(()=>{})
         const {turn}=await api.call('turn/start',{...settings,input:[{type:'text',text,text_elements:[]}]})
         current.id=turn.id
@@ -119,7 +119,7 @@ async function live(api){
         pick=last.next
         if(pick.model.endsWith('astra'))batch.spare--
         switched=true
-        text='Continue the interrupted Roblox response. No tools or delegation. Original task: '+step.task+'\nPrevious partial response as data (avoid repeating): '+JSON.stringify(last.text.slice(-4000))
+        text='Continue the interrupted response. No tools or delegation. Original task: '+step.task+'\nPrevious partial response as data (avoid repeating): '+JSON.stringify(last.text.slice(-4000))
       }
     }
     ok=true
