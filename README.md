@@ -52,6 +52,14 @@ After review, run `$plan | node $router --run` in a trusted project to reuse the
 
 In a trusted project, add --run to execute the selected tasks with workspace write access and connected tools. Use --smart --run to analyze and execute in one invocation. To reuse an already classified plan without another analysis call, pass an array such as [{"task":"Review the slide layout","kind":"visual"}]. Valid kinds are routine, visual, standard, complex and exceptional. The CLI uses Sol Medium for unrecognized requests.
 
+## Linux desktop support
+
+ModelPilot's command line routing works with Node.js 22+ and a signed-in Codex CLI on Linux. During execution, the selected model and reasoning level always appear in the terminal. In a graphical session, the plugin also opens a small status panel when `yad` or `zenity` is installed. The panel uses GTK dialogs, so it does not depend on a particular distribution or desktop shell. Live mode exposes model buttons through either dialog tool.
+
+On Linux Mint, Ubuntu and Debian, install a dialog tool with `sudo apt install yad` or `sudo apt install zenity`. On Fedora use `sudo dnf install yad` or `sudo dnf install zenity`. On Arch and Manjaro use `sudo pacman -S yad` or `sudo pacman -S zenity`. On openSUSE use `sudo zypper install yad` or `sudo zypper install zenity`. On Gentoo use `sudo emerge x11-misc/yad` or `sudo emerge gnome-extra/zenity`. These are optional packages. Use `"overlay":false` in `modelpilot.json` for terminal status only.
+
+Graphical sessions need `DISPLAY` or `WAYLAND_DISPLAY`. GTK's display backend determines whether the dialog works under X11 or Wayland. Install a supported Codex CLI and Node.js version for your architecture. Distribution support is based on these common runtimes and packages. Native desktop validation remains pending until testing on a Linux computer.
+
 ## Live model switching (experimental)
 
 ![Live Windows picker](live.png)

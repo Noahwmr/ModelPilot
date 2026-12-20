@@ -20,6 +20,21 @@ export function indicator(total,overlay=true,onPick){
     }
     child.unref()
   }
+  if(overlay && process.platform==='linux' && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)){
+    folder=mkdtempSync(join(tmpdir(),'modelpilot-ui-'))
+    const script=fileURLToPath(new URL('./linux-indicator.mjs',import.meta.url))
+    child=spawn(process.execPath,[script,folder,String(process.pid),onPick?'live':'batch'],{
+      stdio:['ignore',onPick?'pipe':'ignore','ignore']
+    })
+    child.on('error',()=>console.warn('Linux panel unavailable. See terminal.'))
+    child.on('exit',code=>{if(code)console.warn('Linux panel unavailable. See terminal.')})
+    if(onPick){
+      const picks=createInterface({input:child.stdout})
+      picks.on('line',line=>{if(/^(luna|sol|terra|astra)$/.test(line))onPick(line)})
+      child.stdout.unref()
+    }
+    child.unref()
+  }
   function show(state){
     if(!active)return
     const {index,model,effort}=active
