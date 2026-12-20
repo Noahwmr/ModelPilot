@@ -1,1 +1,1 @@
-{"name":"modelpilot","version":"0.10.0","description":"Split a prompt into tasks, choose a Codex model and reasoning level for each, and pass results to the steps that need them. Supports Windows and Linux with configurable usage limits.","skills":"./skills/"}
+{"name":"modelpilot","version":"0.10.0","description":"Choose a Codex model and reasoning level for each task across Windows and Linux. One package includes platform-specific status panels and configurable usage limits.","skills":"./skills/"}

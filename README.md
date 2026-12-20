@@ -2,7 +2,9 @@
 
 ModelPilot splits a request into tasks and chooses a Codex model and reasoning level for each one. It explains the choices, applies your limits and passes earlier results to the steps that need them. Use it across subjects and languages. The plugin is free and MIT-licensed. Model calls use your Codex allowance.
 
-[Download the latest release](https://github.com/Noahwmr/ModelPilot/releases/latest/download/ModelPilot.zip). Extract it to a permanent folder. Use Node.js 22+ and Codex CLI signed in with ChatGPT. No npm dependencies or separate API key are required.
+[Download ModelPilot for Windows or Linux](https://github.com/Noahwmr/ModelPilot/releases/latest/download/ModelPilot.zip). Both platforms use the same ZIP. Extract it to a permanent folder. Use Node.js 22+ and Codex CLI signed in with ChatGPT. No npm dependencies or separate API key are required.
+
+Model selection, task splitting, limits and result handoffs use the same code on Windows and Linux. The status panel differs by platform. Windows uses a PowerShell 7 and WPF panel with the animated mascot. Linux uses a small GTK dialog through optional `yad` or `zenity`. The terminal displays model status on either platform, including Linux systems without a graphical session. The Windows panel has been live tested. The Linux panel awaits a live desktop test.
 
 ## Try it in Codex
 
@@ -104,7 +106,7 @@ Each named local UTF-8 file (up to 64 KiB) is sent to its worker for full replac
 
 ## Create files
 
-Download [ModelPilot.zip](https://github.com/Noahwmr/ModelPilot/releases/latest/download/ModelPilot.zip) and extract it before installation. In a new Codex chat try “Use ModelPilot to generate a title and a Roblox scoring module for a five-star challenge.” You can also use PowerShell in this checkout.
+Download [the shared Windows and Linux ZIP](https://github.com/Noahwmr/ModelPilot/releases/latest/download/ModelPilot.zip) and extract it before installation. In a new Codex chat try “Use ModelPilot to generate a title and a Roblox scoring module for a five-star challenge.” You can also use PowerShell in this checkout.
 
     $router = (Resolve-Path ./plugins/modelpilot/skills/modelpilot/route.mjs).Path
     $tasks = '["Title.txt: Naming task for a race","Score.luau: Create a scoring module using the previous title"]'
