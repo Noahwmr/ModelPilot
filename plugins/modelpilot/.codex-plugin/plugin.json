@@ -1,1 +1,1 @@
-{"name":"modelpilot","version":"0.8.0","description":"Choose a Codex model and reasoning level for each task across domains and languages.","skills":"./skills/"}
+{"name":"modelpilot","version":"0.9.0","description":"Split a prompt into tasks, choose a Codex model and reasoning level for each, and pass results to the steps that need them. Supports any subject, with configurable usage limits.","skills":"./skills/"}

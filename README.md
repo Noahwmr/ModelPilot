@@ -1,6 +1,6 @@
 # ModelPilot
 
-A free, MIT-licensed Codex plugin that chooses a model and reasoning level for each part of a request. Use it for writing, research, planning, analysis, visual review, software, 3D work and games.
+ModelPilot splits a request into tasks and chooses a Codex model and reasoning level for each one. It explains the choices, applies your limits and passes earlier results to the steps that need them. Use it across subjects and languages. The plugin is free and MIT-licensed. Model calls use your Codex allowance.
 
 [Download the latest release](https://github.com/Noahwmr/ModelPilot/releases/latest/download/ModelPilot.zip). Extract it to a permanent folder. Use Node.js 22+ and Codex CLI signed in with ChatGPT. No npm dependencies or separate API key are required.
 
@@ -23,7 +23,11 @@ For upgrades update the original folder and rerun the second command. Start a ne
 | Difficult reasoning, design and diagnosis | GPT-6.3 Astra | High |
 | Exceptional problems | GPT-6.3 Astra | Extra High if enabled |
 
-The skill uses your conversation to identify deliverables and classify them in any language. The local router enforces the project limits. Ask to run the tasks when ready. Each worker uses Codex allowance. Routing depends on skill activation and available models. ModelPilot does not intercept every message. Child sessions need access to the relevant files and tools. A reference to an attachment alone does not transfer it.
+When selected, the skill uses your conversation to identify tasks and their dependencies. Ask for a preview to see the plan, or ask it to do the work. For a standing preference, add this line to the project's `AGENTS.md` where the skill is installed.
+
+> Use ModelPilot for my work requests. Choose a model per task, respect project limits, and pass required results forward. When I ask for a preview, stop after planning. Skip routing inside ModelPilot workers.
+
+Routing depends on Codex loading the skill and the selected models being available. The plugin cannot intercept ordinary ChatGPT messages. Child sessions need access to the relevant files and tools. A reference to an attachment alone does not transfer it.
 
 ## Direct terminal use
 
@@ -32,7 +36,19 @@ The skill uses your conversation to identify deliverables and classify them in a
     $tasks | node $router
     $tasks | node $router --smart
 
-The first command with piped input previews offline with local rules, mostly English with some multilingual cues. The second uses one Luna Low call to analyze meaning across languages. It sends task descriptions, validates the labels returned and preserves the actual task text. Neither preview runs the tasks. Use a JSON array for exact task boundaries when prompts contain code or punctuation. A single plain request also works.
+The first command previews offline using local rules, mostly English with some multilingual cues. The second uses one Luna Low call for semantic planning. A JSON array fixes task boundaries. Fully labeled arrays skip the planning call. Both commands preview the routes.
+
+For a single natural language prompt, try this in PowerShell.
+
+    $request = 'Translate "Good morning" into German. Entwirf einen Workshop für neue Mitarbeiter. Summarize that workshop in one sentence. Diagnose a distributed race condition across services.'
+    $plan = $request | node $router --smart
+    $plan
+
+The planner identifies where tasks start, classifies them and lists dependencies. ModelPilot extracts the text from the original prompt. If it cannot locate a boundary uniquely or the plan exceeds your limits, it stops before launching workers. Review the split for requests containing code or source material. For explicit control, supply one JSON entry per task.
+
+In this example, the summary needs step 2. In general execution, `"dependsOn":[2]` passes that worker's full report. An empty list skips earlier reports. References must point to earlier steps, starting at 1. If selected reports exceed 64,000 characters in total, execution stops before the next worker. Use shared files for larger results. Omitting the field keeps the original behavior of passing a 900-character excerpt from each previous report. All general workers also see the request for shared context.
+
+After review, run `$plan | node $router --run` in a trusted project to reuse the classifications. Model and effort limits are applied again at execution time.
 
 In a trusted project, add --run to execute the selected tasks with workspace write access and connected tools. Use --smart --run to analyze and execute in one invocation. To reuse an already classified plan without another analysis call, pass an array such as [{"task":"Review the slide layout","kind":"visual"}]. Valid kinds are routine, visual, standard, complex and exceptional. The CLI uses Sol Medium for unrecognized requests.
 
@@ -50,7 +66,7 @@ In an interactive terminal at the repository root run
 
     node plugins/modelpilot/skills/modelpilot/live.mjs
 
-Enter one line such as “Plan a workshop; write an invitation” or a JSON array. ModelPilot selects a model for each task in one temporary Codex thread. While text streams, click a model in the live Windows panel or enter /switch sol, /switch luna, /switch terra or /switch astra. The panel requires PowerShell 7. A terminal works without it.
+Enter one line such as “Plan a workshop; write an invitation” or a JSON array. Add `--smart` to the launch command for semantic planning. ModelPilot selects a model for each task in one temporary Codex thread. Live steps share the thread history. While text streams, click a model in the live Windows panel or enter /switch sol, /switch luna, /switch terra or /switch astra. The panel requires PowerShell 7. A terminal works without it.
 
 A handoff cancels the running turn, waits for interruption and starts another turn in the same thread with the last 4,000 characters of partial output. Text can repeat or be skipped. Both turns consume usage. A completed response can win the race with a manual switch. Live mode requests text only. Use the existing file modes for project changes.
 
@@ -64,7 +80,7 @@ From inside the target Codex session only, live.mjs --next sol requests the nati
 
 ![ModelPilot panel showing task 2 of 3 on GPT-6.2 Sol](indicator.png)
 
-During execution the terminal shows the selected worker model, reasoning level, task position, retries and final status. On interactive Windows desktops with PowerShell 7 (pwsh.exe on PATH and local scripts allowed), a draggable panel also appears near the bottom right. Close it to hide the panel without cancelling work. Set "overlay": false in modelpilot.json for terminal only. Previews never launch workers.
+During execution the terminal shows the selected worker model, reasoning level, task position, retries and final status. On interactive Windows desktops with PowerShell 7 (pwsh.exe on PATH and local scripts allowed), a draggable panel also appears near the bottom right. Close it to hide the panel without cancelling work. Set "overlay": false in modelpilot.json for terminal only. Smart previews use the planner only.
 
 The panel shows the selection passed to Codex for each worker. It is not server telemetry. The parent chat keeps its own model by default. Split complex assignments into steps so ModelPilot can change models between steps or at a retry.
 
@@ -97,7 +113,7 @@ If you installed an earlier version, replace the files in the original marketpla
 
     {"allowAstra":true,"maxEffort":"high","maxTasks":6,"maxAstra":1,"retries":1}
 
-These defaults limit launches per batch, not tokens. Effort accepts low, medium, high or xhigh. Disable Astra with false. Complex tasks get Astra High in order until the allowance runs out, then Sol Medium. Screenshots use Terra Medium, small edits Luna Low and ordinary work Sol Medium.
+These limits control launches and effort per batch. Token consumption varies. Effort accepts low, medium, high or xhigh. Disable Astra with false. Exceptional tasks get first claim on Astra slots, followed by complex tasks in order. Overflow goes to Sol Medium. Execution keeps the original step order. The preview explains which limits affected a selection.
 
 A worker reporting RETRY: can trigger one Astra attempt if a slot remains after planned tasks. Set retries to 0 to disable. CLI errors, blockers and unrecognized replies stop the batch. DONE: is a self-report, not independent verification. Check partial changes before restarting. No mid-worker switching or rollback.
 

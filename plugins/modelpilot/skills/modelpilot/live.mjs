@@ -2,6 +2,7 @@ import {spawn,spawnSync} from 'node:child_process'
 import {createInterface} from 'node:readline'
 import {existsSync,readFileSync} from 'node:fs'
 import {plan} from './route.mjs'
+import {analyze} from './analyze.mjs'
 import {indicator} from './indicator.mjs'
 
 const cli=process.platform==='win32'?'codex.exe':'codex'
@@ -31,7 +32,7 @@ function connect(){
       })
     },
     async initialize(){
-      await api.call('initialize',{clientInfo:{name:'modelpilot',version:'0.7.0'},capabilities:{experimentalApi:true}})
+      await api.call('initialize',{clientInfo:{name:'modelpilot',version:'0.9.0'},capabilities:{experimentalApi:true}})
       send({method:'initialized'})
     }
   }
@@ -58,7 +59,12 @@ async function live(api){
   const input=createInterface({input:process.stdin})
   console.error('Enter one request or a JSON array. During a response enter /switch luna|sol|terra|astra.')
   const line=await new Promise(resolve=>{input.once('line',resolve);input.once('close',()=>resolve(''))})
-  const batch=plan(line,config)
+  const smart=process.argv.includes('--smart')
+  const planner=(tasks,split,max)=>analyze(tasks,cli,split,max)
+  const batch=plan(line,config,smart?planner:undefined)
+  for(const [index,step] of batch.steps.entries()){
+    console.error(`[ModelPilot] ${index+1}. ${step.model} ${step.effort} · ${step.reason}`)
+  }
   const ui=indicator(batch.steps.length,batch.overlay,name=>input.emit('line','/switch '+name))
   let current,ok=false,dead=false
   try{
@@ -96,7 +102,8 @@ async function live(api){
     })
     for(const [i,step] of batch.steps.entries()){
       let pick=step,switched=false
-      let text='Text-only task. No tools, file edits or delegation. '+step.task
+      const context=smart&&i===0?'Full request for context only. Observe shared constraints and answer only the current step.\n'+line+'\n':''
+      let text=context+'Text-only task. No tools, file edits or delegation. '+step.task
       for(;;){
         if(dead)throw Error('Server disconnected')
         const settings={threadId,model:pick.model,effort:pick.effort}

@@ -85,3 +85,46 @@ assert.equal(plan('Rewrite "stop; start" in plain language').steps.length,1)
 assert.equal(plan('SELECT * FROM orders; SELECT * FROM returns;').steps.length,1)
 assert.deepEqual(targets(plan('summary.csv: aggregate sales; view.tsx: create a table; analysis.sql: rank products').steps),['summary.csv','view.tsx','analysis.sql'])
 console.log('General task checks passed')
+
+import {resolveAnalysis} from './plugins/modelpilot/skills/modelpilot/analyze.mjs'
+import {workerPrompt} from './plugins/modelpilot/skills/modelpilot/route.mjs'
+const mockPlanner=analysis=>(tasks,split,max)=>resolveAnalysis(tasks,analysis,split,max)
+const segment=(start,kind,dependsOn=[])=>({start,kind,dependsOn})
+const request='Translate "complex; write code". Entwirf einen Workshop. 总结这个研讨会。'
+const analysis=[segment('','routine'),segment('Entwirf einen','standard'),segment('总结','routine',[2])]
+const smart=plan(request,{},mockPlanner(analysis))
+assert.deepEqual(smart.steps.map(s=>s.task),['Translate "complex; write code".','Entwirf einen Workshop.','总结这个研讨会。'])
+assert.deepEqual(plan(request).steps.map(s=>s.kind),['routine','standard'])
+assert.deepEqual(plan('Proofread "complex; rename" and draft a proposal').steps.map(s=>s.kind),['routine','standard'])
+assert.equal(plan('What is concurrency?').steps[0].kind,'routine')
+assert.equal(plan('What is in this screenshot?').steps[0].kind,'visual')
+const bilingual='Translate "Good morning" into German. Entwirf einen Workshop für neue Mitarbeiter. Summarize that workshop in one sentence. Diagnose a distributed race condition across services.'
+assert.deepEqual(plan(bilingual).steps.map(s=>s.kind),['routine','standard','routine','complex'])
+assert.deepEqual(plan('In German:\n- Translate this\n- Draft a memo').steps.map(s=>s.task),['In German:\nTranslate this','In German:\nDraft a memo'])
+for(const marker of ['write code','Invented task','ntwirf','']){
+  assert.throws(()=>plan(request,{},mockPlanner([analysis[0],segment(marker,'standard')])),/boundary/)
+}
+assert.throws(()=>plan('Go. Go. Go.',{},mockPlanner([analysis[0],segment('Go.','standard')])),/boundary/)
+assert.throws(()=>plan(request,{maxTasks:2},mockPlanner(analysis)),/maxTasks/)
+assert.throws(()=>plan('["a","b"]',{},mockPlanner([analysis[0]])),/count/)
+assert.equal(plan('[{"task":"Review","kind":"visual"}]',{},()=>assert.fail('Unnecessary call')).steps[0].kind,'visual')
+for(const deps of [[0],[1,1],[2],[-1],['1'],null]){
+  assert.throws(()=>plan(JSON.stringify(['a',{task:'b',dependsOn:deps}])),/dependsOn/)
+}
+const priority=plan('complex migration; persistent bug',{maxAstra:1})
+assert.deepEqual(priority.steps.map(s=>s.model),['gpt-6.2-sol','gpt-6.3-astra'])
+assert.match(priority.steps[0].reason,/maxAstra/)
+assert.match(priority.steps[1].reason,/maxEffort/)
+assert.equal(priority.spare,0)
+assert.match(plan('complex migration',{allowAstra:false}).steps[0].reason,/allowAstra/)
+const results=execute(smart,(step,done)=>{
+  const prompt=workerPrompt(request,step,done)
+  if(done.length===0)return 'DONE: unrelated result'
+  assert.ok(!prompt.includes('unrelated result'))
+  if(done.length===1)return 'DONE: '+'x'.repeat(1500)+' end of workshop'
+  assert.ok(prompt.includes('end of workshop'))
+  return 'DONE: summarized'
+})
+assert.equal(results.at(-1),'DONE: summarized')
+assert.throws(()=>workerPrompt(request,smart.steps[2],['','x'.repeat(64001)]),/64,000/)
+console.log('Smart planning, limits and result handoff checks passed')
